@@ -1,0 +1,86 @@
+
+# services:
+#   mongo:
+#     image: mongo:6.0
+#     container_name: mongo
+#     ports:
+#       - "27017:27017"
+#     restart: unless-stopped
+
+#   mlflow_server:
+#     build:
+#       context: ./mlflow_server
+#     container_name: mlflow_server
+#     ports:
+#       - "5001:5000"
+#     volumes:
+#       - ./mlflow_server/artifacts:/mlflow/artifacts
+#       - ./mlflow_server/mlflow.db:/mlflow/mlflow.db
+#     restart: unless-stopped
+
+#   trainer:
+#     build:
+#       context: ./trainer
+#     container_name: trainer
+#     depends_on:
+#       - mlflow_server
+#     volumes:
+#         - ./mlflow_server/artifacts:/mlflow/artifacts
+#     restart: "no"
+
+#   web:
+#     build:
+#       context: ./web_app
+#     container_name: flask_web
+#     ports:
+#       - "8000:8000"
+#     depends_on:
+#       - mongo
+#       - mlflow_server
+#     restart: unless-stopped
+services:
+  mongo:
+    image: mongo:6.0
+    container_name: mongo
+    ports:
+      - "27017:27017"
+    restart: unless-stopped
+
+  mlflow_server:
+    build:
+      context: ./mlflow_server
+    container_name: mlflow_server
+    ports:
+      - "5001:5000"
+    volumes:
+      - ./mlflow_server:/mlflow
+    restart: unless-stopped
+
+  trainer:
+    build:
+      context: ./trainer
+    container_name: trainer
+    volumes:
+      - ./data:/trainer/data
+      - ./mlflow_server:/mlflow
+    environment:
+      - MLFLOW_TRACKING_URI=http://mlflow_server:5000
+    depends_on:
+      - mlflow_server
+    restart: "no"
+
+  web:
+    build:
+      context: ./web_app
+    container_name: flask_web
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./mlflow_server:/mlflow
+    environment:
+      - MLFLOW_TRACKING_URI=http://mlflow_server:5000
+      - MONGO_URI=mongodb://mongo:27017/
+    depends_on:
+      - mongo
+      - mlflow_server
+    restart: unless-stopped

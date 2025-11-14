@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Pass/Fail Prediction</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        input {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0 15px 0;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f0f0f0;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <h2>Student Pass/Fail Prediction</h2>
+    <form id="predictionForm">
+        <label>Study Hours:</label>
+        <input type="number" step="0.1" id="study_hours" name="study_hours" required><br>
+        
+        <label>Sleep Hours:</label>
+        <input type="number" step="0.1" id="sleep_hours" name="sleep_hours" required><br>
+        
+        <button type="submit">Predict</button>
+    </form>
+    
+    <div id="result" class="result" style="display:none;">
+        <h3>Prediction: <span id="predictionResult"></span></h3>
+        <p><strong>Model:</strong> <span id="modelName"></span></p>
+    </div>
+
+    <script>
+        document.getElementById('predictionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const studyHours = parseFloat(document.getElementById('study_hours').value);
+            const sleepHours = parseFloat(document.getElementById('sleep_hours').value);
+            
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        features: [studyHours, sleepHours]
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('predictionResult').textContent = 
+                        data.prediction === 1 ? 'PASS ✅' : 'FAIL ❌';
+                    document.getElementById('modelName').textContent = data.model_name;
+                    document.getElementById('result').style.display = 'block';
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        });
+    </script>
+</body>
+</html>
